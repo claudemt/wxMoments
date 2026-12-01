@@ -25,7 +25,7 @@ window.addEventListener("error", (event) => notify(event.message || "页面出�
 
 function describeFetchFailure(path, response, result) {
   if (result && typeof result === "object" && result.msg) return result.msg;
-  if (!response) return `无法连接本地服务（${path}），请关闭窗口后重新双击 run.bat`;
+  if (!response) return `无法连接本地服务（${path}），请关闭窗口后重新双击 start.bat`;
   if (response.status === 404) return `接口不存在（${path}），页面可能是旧版本，请按 Ctrl+F5 强制刷新`;
   return `服务错误 ${response.status}（${path}）`;
 }
@@ -65,7 +65,7 @@ async function api(path, body, silent = false) {
       throw timeoutError;
     }
     if (!silent && !error.reported) {
-      notify(`无法连接本地服务（${path}），请关闭窗口后重新双击 run.bat`);
+      notify(`无法连接本地服务（${path}），请关闭窗口后重新双击 start.bat`);
       error.reported = true;
     }
     throw error;
@@ -365,7 +365,7 @@ async function loadLogs() {
     fillCoverage($("logs-coverage"), res.coverage);
     $("logs-file").textContent = res.log_file || "";
   } catch (error) {
-    $("logs-coverage").textContent = `读取日志失败：${error.message}。请重启 run.bat 再试。`;
+    $("logs-coverage").textContent = `读取日志失败：${error.message}。请重启 start.bat 再试。`;
     $("logs-file").textContent = "";
   } finally { $("logs-refresh").disabled = false; }
 }
@@ -381,19 +381,20 @@ const cState = {
   columnDefs: {
     contacts: {
       remark: "备注名",
-      nickname: "实际名称",
+      nickname: "昵称",
       wechat_id: "微信号",
       region: "地区",
       signature: "个性签名",
-      description: "备注",
+      description: "描述",
       wxid: "用户ID",
-      common_groups: "共同群数",
+      privacy: "朋友权限",
+      common_groups: "共同群聊",
       pinned: "置顶",
-      muted: "免打扰",
+      muted: "消息免打扰",
       avatar: "头像链接",
     },
     groups: {
-      name: "群名称",
+      name: "群聊名称",
       remark: "备注名",
       pinned: "置顶",
       folded: "折叠",
@@ -401,8 +402,8 @@ const cState = {
       member_count: "成员数",
       members: "群成员",
       announcement: "群公告",
-      muted: "免打扰",
-      in_room: "在群内",
+      muted: "消息免打扰",
+      in_room: "我是否在群内",
       room_id: "群ID",
       avatar: "群头像",
     },

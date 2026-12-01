@@ -17,7 +17,7 @@
 | 📄 **朋友圈导出** | 按好友 / 微信标签 / 时间筛选，导出 Markdown · HTML · PDF，图片、位置、点赞评论完整还原 |
 | 🏷️ **微信标签分组** | 自动读取微信通讯录里已有的标签，与好友名单一样直接用；也能把几位好友存成自己的分组 |
 | 📰 **公众号导出** | 单篇下载，或收割某公众号已点开过的全部文章后批量导出 |
-| 👥 **聊天列表导出** | 好友与群聊分页签导出 CSV：好友含备注 / 昵称 / 微信号 / 地区 / 签名 / 置顶 / 免打扰；群聊含群名 / 备注 / 群主 / 成员名单 / 群公告 / 置顶 / 折叠。列可自由勾选 |
+| 👥 **聊天列表导出** | 好友与群聊分页签导出 CSV：好友含备注名 / 昵称 / 微信号 / 地区 / 个性签名 / 朋友权限 / 置顶 / 消息免打扰；群聊含群聊名称 / 备注名 / 群主 / 成员名单 / 群公告 / 置顶 / 折叠。列可自由勾选 |
 | 💬 **聊天记录导出** | 勾选私聊或群聊，按时间段 / 会话 / 内容类型筛选，导出微信风格离线 HTML · Markdown · PDF，图片、文件、语音（mp3）、公众号文章一并落盘 |
 
 ## 🚀 快速上手
@@ -25,10 +25,11 @@
 ```bash
 git clone https://github.com/claudemt/wxMoments.git
 cd wxMoments
-run.bat
+install.bat
+start.bat
 ```
 
-双击启动即可：首次会自动准备 `runtime/.venv` 并安装依赖，服务就绪后打开 `http://127.0.0.1:8756/`。再次双击会先停旧服务再启动新代码。
+首次双击 `install.bat` 会自动准备 `runtime/.venv` 并安装依赖；之后双击 `start.bat` 启动本地服务，就绪后打开 `http://127.0.0.1:8756/`。再次启动会先停掉占用端口的旧服务。
 
 **特别提醒**：工具只能识别**这台电脑上曾经浏览过**的朋友圈：想补全就在微信里把朋友圈一路翻到底。同理，工具只能识别**这台电脑上曾经浏览过**的公众号文章：想补全就去把该作者下面的所有文章都点一遍。聊天记录读取的是本机聊天数据库：已经下载到本机的图片、文件、语音、视频会一起导出（图片按会话目录就近匹配，语音自动转成 mp3），只存在于微信服务器的媒体不会联网抓取。
 
@@ -50,30 +51,40 @@ run.bat
 
 顶部第三个 Tab「聊天列表导出」，顶部切换「好友 / 群聊」，点右侧「列」按钮勾选要导出的字段，再点左上角「导出好友 / 导出群聊」，得到一份 CSV（`output/好友列表-<时间>.csv` 或 `output/群聊列表-<时间>.csv`）。
 
-- **好友**：备注名、实际名称、微信号、地区、个性签名、备注、用户ID、共同群数、置顶、免打扰、头像链接。列表按「置顶优先 + 名字拼音」排序。
-- **群聊**：群名称、备注名、置顶、折叠、群主、成员数、群成员、群公告、免打扰、是否在群内、群ID、群头像。群成员读写自 `chatroom_member`，单元格里只预览前几位，导出时是完整名单（顿号分隔，自己在群里时显示为「我」）；群公告支持多行文本。未命名的群按微信的做法用前几位成员名代替。
+- **好友**：备注名、昵称、微信号、地区、个性签名、描述、用户ID、朋友权限、共同群聊、置顶、消息免打扰、头像链接。列表按「置顶优先 + 名字拼音」排序。
+- **朋友权限**：取 `contact.flag` 的 bit23（`0x800000`），取值用微信「朋友权限」页的原话——默认是「聊天、朋友圈、微信运动等」，受限是「仅聊天」。微信 4.x 只用这一个位记朋友圈限制，不再区分单向的「不让他（她）看我的朋友圈」，所以本地数据只能说「仅聊天」。
+- **群聊**：群聊名称、备注名、置顶、折叠、群主、成员数、群成员、群公告、消息免打扰、我是否在群内、群ID、群头像。群成员读写自 `chatroom_member`，单元格里只预览前几位，导出时是完整名单（顿号分隔，自己在群里时显示为「我」）；群公告支持多行文本。未命名的群按微信的做法用前几位成员名代替。
 - **筛选**：顶部的搜索框对好友匹配备注 / 昵称 / 微信号 / 用户ID，对群聊还会匹配群主与成员名，例如搜一个人名就能找出所有与他同群的群。
 - 数据取自解密后的 `contact.db`（`contact` / `chat_room` / `chat_room_info_detail` / `chatroom_member`），需要先在「朋友圈导出」点一次「刷新」完成解密。
 
 ## 🧱 项目结构
 
 ```
-run.bat                 一键启动（自建 runtime/.venv、装依赖、拉起服务）
-config/                 config.example.json 复制为 config.json 后填 db_key
-src/server.py           FastAPI 路由，只做参数校验与转发
-src/wxmoments.py        朋友圈 / 好友 / 公众号的业务与渲染
-src/wxchat.py           聊天记录读取、预览、导出（HTML·MD·PDF·媒体）
-src/web/                index.html + style.css + app.js + chat.js（原生 JS）
-src/wechat_decrypt_tool 解密、媒体索引与聊天库读取
-src/wechat_download    公众号文章抓取与排版
-tests/                  合成数据回归测试，不依赖微信进程与网络
-runtime/                运行时产物（虚拟环境、解密快照、日志），不入库
-output/                 导出结果，不入库
+install.bat / start.bat  依赖安装 / 本地服务启动
+config/                  config.example.json 复制为 config.json 后填 db_key
+app/server.py            FastAPI 路由，只做参数校验与转发
+app/wxmoments.py         朋友圈 / 好友 / 公众号的业务与渲染
+app/wxchat.py            聊天记录读取、预览、导出（HTML·MD·PDF·媒体）
+app/web/                 index.html + style.css + app.js + chat.js（原生 JS）
+app/wechat_decrypt_tool  解密、媒体索引与聊天库读取
+app/wechat_download      公众号文章抓取与排版
+tests/                   合成数据回归测试，不依赖微信进程与网络
+content/                 账号密钥与解密数据库（本地用户数据），不入库
+runtime/                 运行时产物（虚拟环境、缓存、日志），不入库
+output/                  导出结果，不入库
 ```
 
 ## 🧪 自检
 
 ```powershell
+$env:PYTHONDONTWRITEBYTECODE=1
+runtime\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
+```
+
+未安装 pytest 时，等价直跑（unittest，同样不生成字节码与缓存）：
+
+```powershell
+$env:PYTHONDONTWRITEBYTECODE=1
 runtime\.venv\Scripts\python.exe tests\test_regressions.py
 ```
 

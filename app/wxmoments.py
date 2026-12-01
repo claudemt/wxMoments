@@ -34,10 +34,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = PROJECT_ROOT / "config"
 DEFAULT_CONFIG = CONFIG_DIR / "config.json"
 RUNTIME_DIR = PROJECT_ROOT / "runtime"
-OUTPUT_RUNTIME_DIR = RUNTIME_DIR / "output"
+CONTENT_DIR = PROJECT_ROOT / "content"
 
 os.environ.setdefault("WECHAT_TOOL_DATA_DIR", str(RUNTIME_DIR))
-os.environ.setdefault("WECHAT_TOOL_OUTPUT_DIR", str(OUTPUT_RUNTIME_DIR))
+os.environ.setdefault("WECHAT_TOOL_OUTPUT_DIR", str(CONTENT_DIR))
 os.environ.setdefault("WECHAT_TOOL_BUILD_SESSION_LAST_MESSAGE", "0")
 
 
@@ -351,7 +351,7 @@ def find_account(config: dict[str, Any]) -> AccountInfo:
 
 
 def load_saved_db_key(account_info: AccountInfo) -> str:
-    key_store = OUTPUT_RUNTIME_DIR / "account_keys.json"
+    key_store = CONTENT_DIR / "account_keys.json"
     if not key_store.exists():
         return ""
     try:
@@ -375,7 +375,7 @@ def load_saved_db_key(account_info: AccountInfo) -> str:
 async def save_image_keys(account: str, wxid_dir: Path, db_storage_dir: Path) -> None:
     from wechat_decrypt_tool.modules.key_service import get_image_key_integrated_workflow
 
-    account_dir = OUTPUT_RUNTIME_DIR / "databases" / account
+    account_dir = CONTENT_DIR / "databases" / account
     account_dir.mkdir(parents=True, exist_ok=True)
     data = await get_image_key_integrated_workflow(
         account,
@@ -858,14 +858,32 @@ def int_row_value(row: sqlite3.Row, *names: str) -> int:
         return 0
 
 
+CONTACT_FLAG_BLOCKED = 1 << 3
+CONTACT_FLAG_MUTED = 1 << 9
+CONTACT_FLAG_PINNED = 1 << 11
+CONTACT_FLAG_SNS_LIMITED = 1 << 23
+CONTACT_FLAG_FOLDED = 1 << 28
+CONTACT_FLAG_SNS_HIDE_MINE_3X = 1 << 8
+CONTACT_FLAG_SNS_HIDE_OTHER_3X = 1 << 16
+
+
 def infer_contact_privacy_status(flag: int, local_type: int, delete_flag: int) -> str:
     statuses: list[str] = []
-    if flag & 0x100:
-        statuses.append("不让ta看我的朋友圈")
-    if flag & 0x10000:
-        statuses.append("不看ta的朋友圈")
-    if flag & 0x8:
+    if flag & CONTACT_FLAG_BLOCKED:
         statuses.append("黑名单")
+    if flag & CONTACT_FLAG_SNS_LIMITED:
+        statuses.append("仅聊天")
+    elif flag & CONTACT_FLAG_SNS_HIDE_MINE_3X and flag & CONTACT_FLAG_SNS_HIDE_OTHER_3X:
+        statuses.append("仅聊天")
+    else:
+        hidden_from_me = flag & CONTACT_FLAG_SNS_HIDE_MINE_3X
+        hidden_from_them = flag & CONTACT_FLAG_SNS_HIDE_OTHER_3X
+        if hidden_from_me:
+            statuses.append("不让他（她）看我的朋友圈")
+        if hidden_from_them:
+            statuses.append("不看他（她）的朋友圈")
+    if not statuses:
+        statuses.append("聊天、朋友圈、微信运动等")
     if delete_flag:
         statuses.append("已删除或非当前好友")
     if local_type and not (local_type & 0x1):
@@ -1037,11 +1055,6 @@ def parse_contact_extra_buffer(blob: Any) -> dict[str, str]:
     return out
 
 
-CONTACT_FLAG_MUTED = 1 << 9
-CONTACT_FLAG_PINNED = 1 << 11
-CONTACT_FLAG_FOLDED = 1 << 28
-
-
 def contact_flag_states(flag: int) -> dict[str, bool]:
     return {
         "pinned": bool(flag & CONTACT_FLAG_PINNED),
@@ -1191,6 +1204,10 @@ def load_contact_details(account_dir: Path) -> list[dict[str, Any]]:
                     "city": eb.get("city", ""),
                     "avatar": decode_contact_text(row_value(row, "big_head_url")),
                     "common_groups": group_count.get(username, 0),
+                    "privacy": infer_contact_privacy_status(
+                        int_row_value(row, "flag"),
+                        int_row_value(row, "local_type"),
+                        int_row_value(row, "delete_flag")),
                     **contact_flag_states(int_row_value(row, "flag")),
                 })
     finally:
@@ -1805,7 +1822,7 @@ body { margin: 0; color: #1f2328; background: #fff; font-family: -apple-system, 
         "<html>",
         "<head>",
         '<meta charset="utf-8">',
-        "<title>微信朋友圈备份</title>",
+        "<title>wxMoments</title>",
         f"<style>{css}</style>",
         "</head>",
         "<body>",

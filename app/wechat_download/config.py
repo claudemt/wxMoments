@@ -2,8 +2,8 @@ from pathlib import Path
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-SRC_DIR = BASE_DIR / "src"
-WEB_DIR = SRC_DIR / "web"
+APP_DIR = BASE_DIR / "app"
+WEB_DIR = APP_DIR / "web"
 OUTPUT_DIR = BASE_DIR / "output"
 CONFIG_DIR = BASE_DIR / "config"
 SESSION_FILE = CONFIG_DIR / "session.json"

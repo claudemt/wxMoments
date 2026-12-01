@@ -1,27 +1,32 @@
-# Python 运行产物
+# Python runtime artifacts
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 
-# 虚拟环境与本地依赖缓存（启动脚本装在 runtime/.venv 下）
+# Virtual environment and local dependency cache
 .venv/
 venv/
 env/
 wheels/
+node_modules/
 
-# 运行期生成：日志、依赖戳记、导出结果
-runtime/
-src/runtime/
-output/
+# Runtime cache, logs and dependency stamps
+/runtime/
 *.log
 startup-error.html
 
-# 本机配置（含微信数据路径等隐私信息）
+# User data: account keys and decrypted databases
+/content/
+
+# Exported results
+/output/
+
+# Local machine config
 config/config.json
 
-# 编辑器与系统文件
+# Editor and system files
 .vscode/
 .idea/
 .DS_Store
@@ -30,10 +35,7 @@ Thumbs.db
 *~
 *.swp
 
-# 压缩包与备份（发布包走 GitHub Release）
+# Archives and backups
 *.zip
 *.7z
 *.bak
-
-# 第三方参考工程与需求文档（含 GPL 代码，不入库）
-reference/

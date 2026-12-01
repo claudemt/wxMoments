@@ -23,11 +23,11 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = BASE_DIR / "src"
+SRC_DIR = BASE_DIR / "app"
 sys.path.insert(0, str(SRC_DIR))
 
 os.environ.setdefault("WECHAT_TOOL_DATA_DIR", str(BASE_DIR / "runtime"))
-os.environ.setdefault("WECHAT_TOOL_OUTPUT_DIR", str(BASE_DIR / "runtime" / "output"))
+os.environ.setdefault("WECHAT_TOOL_OUTPUT_DIR", str(BASE_DIR / "content"))
 os.environ.setdefault("WECHAT_TOOL_BUILD_SESSION_LAST_MESSAGE", "0")
 os.environ["WECHAT_TOOL_ENABLE_CONSOLE_LOG"] = "0"
 
@@ -51,7 +51,7 @@ async def lifespan(app):
         watch.stop()
 
 
-app = FastAPI(title="微信数据导出工具", lifespan=lifespan)
+app = FastAPI(title="wxMoments", lifespan=lifespan)
 
 WEB_BUILD = "2026-11-07.8"
 
@@ -1230,20 +1230,21 @@ async def api_moments_groups_delete(payload: dict):
 
 CHATLIST_CONTACT_COLUMNS: dict[str, str] = {
     "remark": "备注名",
-    "nickname": "实际名称",
+    "nickname": "昵称",
     "wechat_id": "微信号",
     "region": "地区",
     "signature": "个性签名",
-    "description": "备注",
+    "description": "描述",
     "wxid": "用户ID",
-    "common_groups": "共同群数",
+    "privacy": "朋友权限",
+    "common_groups": "共同群聊",
     "pinned": "置顶",
-    "muted": "免打扰",
+    "muted": "消息免打扰",
     "avatar": "头像链接",
 }
 
 CHATLIST_GROUP_COLUMNS: dict[str, str] = {
-    "name": "群名称",
+    "name": "群聊名称",
     "remark": "备注名",
     "pinned": "置顶",
     "folded": "折叠",
@@ -1251,8 +1252,8 @@ CHATLIST_GROUP_COLUMNS: dict[str, str] = {
     "member_count": "成员数",
     "members": "群成员",
     "announcement": "群公告",
-    "muted": "免打扰",
-    "in_room": "在群内",
+    "muted": "消息免打扰",
+    "in_room": "我是否在群内",
     "room_id": "群ID",
     "avatar": "群头像",
 }

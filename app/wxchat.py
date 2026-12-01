@@ -1138,10 +1138,10 @@ def _index_html(rows: list[dict[str, Any]], account: str, exported_at: str,
     return (
         '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>聊天记录导出</title>'
+        '<title>wxMoments</title>'
         f'<style>{BASE_CSS}</style></head><body>'
         '<main class="wrap">'
-        '<div class="hero"><h1>聊天记录导出</h1>'
+        '<div class="hero"><h1>wxMoments</h1>'
         f'<div class="sub">账号 {_html_escape(account)} · 导出 {_html_escape(exported_at)}</div></div>'
         '<div class="stats">'
         f'<div class="stat"><b>{len(rows)}</b><span>会话</span></div>'
